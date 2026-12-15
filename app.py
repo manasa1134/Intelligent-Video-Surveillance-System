@@ -18,7 +18,15 @@ DEFAULT_CLASSES = ["person", "bicycle", "car", "motorcycle", "bus", "truck"]
 def load_model():
     return YOLO(MODEL_NAME)
 
-def process_video(video_bytes, confidence, selected_classes, max_frames, zone_enabled):
+@st.cache_resource
+def load_face_detector():
+    cascade_path = str(Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml")
+    detector = cv2.CascadeClassifier(cascade_path)
+    if detector.empty():
+        raise RuntimeError("OpenCV face detector could not be loaded.")
+    return detector
+
+def process_video(video_bytes, confidence, selected_classes, max_frames, zone_enabled, face_enabled):
     temp_path = Path("uploaded_video.mp4")
     temp_path.write_bytes(video_bytes)
     cap = cv2.VideoCapture(str(temp_path))
@@ -28,6 +36,7 @@ def process_video(video_bytes, confidence, selected_classes, max_frames, zone_en
         raise ValueError("Could not open this video. Try an MP4, AVI, or MOV file.")
 
     model = load_model()
+    face_detector = load_face_detector() if face_enabled else None
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     frame_step = max(1, total_frames // max_frames) if total_frames else 1
@@ -73,6 +82,27 @@ def process_video(video_bytes, confidence, selected_classes, max_frames, zone_en
                         "confidence": round(score, 4),
                         "inside_review_zone": bool(zone_enabled and in_zone),
                     })
+
+            if face_detector is not None:
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                faces = face_detector.detectMultiScale(
+                    gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30)
+                )
+                for (fx, fy, fw, fh) in faces:
+                    face_x2, face_y2 = fx + fw, fy + fh
+                    in_zone = fx < zone_x2 and face_x2 > zone_x1 and fy < zone_y2 and face_y2 > zone_y1
+                    color = (255, 0, 180) if not (zone_enabled and in_zone) else (0, 80, 255)
+                    cv2.rectangle(annotated, (fx, fy), (face_x2, face_y2), color, 2)
+                    cv2.putText(annotated, "Face detected", (fx, max(20, fy - 7)),
+                                cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2)
+                    rows.append({
+                        "timestamp_seconds": round(current / fps, 2),
+                        "frame": current,
+                        "object": "face",
+                        "confidence": None,
+                        "inside_review_zone": bool(zone_enabled and in_zone),
+                    })
+
             if processed < 4:
                 preview_frames.append(cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB))
             processed += 1
@@ -94,6 +124,7 @@ with st.sidebar:
     selected_classes = st.multiselect("Objects to detect", DEFAULT_CLASSES, default=["person", "car", "motorcycle", "bus", "truck"])
     max_frames = st.slider("Maximum sampled frames", 50, 600, 200, 50)
     zone_enabled = st.checkbox("Flag detections in central review zone", value=False)
+    face_enabled = st.checkbox("Detect faces (non-identifying)", value=True)
     st.caption("The central zone is a simple rectangular region, not a security boundary.")
 
 uploaded = st.file_uploader("Upload a video", type=VIDEO_TYPES, help="Use a video you own or have permission to analyse.")
@@ -102,7 +133,7 @@ if uploaded:
     if st.button("Analyse video", type="primary", use_container_width=True):
         try:
             with st.spinner("Processing video. The first run downloads the lightweight YOLOv8 model..."):
-                events, previews, sampled, elapsed = process_video(uploaded.getvalue(), confidence, selected_classes, max_frames, zone_enabled)
+                events, previews, sampled, elapsed = process_video(uploaded.getvalue(), confidence, selected_classes, max_frames, zone_enabled, face_enabled)
             st.session_state["events"] = events
             st.session_state["previews"] = previews
             st.session_state["sampled"] = sampled
@@ -121,6 +152,8 @@ if "events" in st.session_state:
     c2.metric("Unique classes", events["object"].nunique() if not events.empty else 0)
     c3.metric("Frames sampled", st.session_state["sampled"])
     c4.metric("Processing time", f'{st.session_state["elapsed"]:.1f}s')
+    face_count = int((events["object"] == "face").sum()) if not events.empty else 0
+    st.metric("Face detections (not identities)", face_count)
     left,right = st.columns(2)
     with left:
         st.markdown("**Detections by object class**")
@@ -132,7 +165,11 @@ if "events" in st.session_state:
     with right:
         st.markdown("**Detection confidence distribution**")
         if not events.empty:
-            st.bar_chart(events["confidence"].round(1).value_counts().sort_index())
+            confidence_values = events["confidence"].dropna()
+            if not confidence_values.empty:
+                st.bar_chart(confidence_values.round(1).value_counts().sort_index())
+            else:
+                st.write("No YOLO confidence values available.")
         else:
             st.write("No confidence values to display.")
     if not events.empty and "inside_review_zone" in events:

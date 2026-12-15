@@ -1,164 +1,112 @@
 # Intelligent Video Surveillance System
 
-A computer-vision portfolio project exploring how video analytics can support safer, more efficient monitoring. The project is designed as a **human-in-the-loop decision-support system**: automated detections should help an operator review events, not make consequential decisions on their own.
+A Streamlit-based computer-vision demo for analysing uploaded videos, detecting common objects, reviewing timestamped events, and exporting detection logs. Built as a portfolio project using Python, OpenCV, YOLOv8, and Pandas.
 
-> **Project status:** This repository currently contains the project overview and development plan. The capabilities below are proposed features, not claims that a working implementation or measured results already exist.
+> **Important:** This is an assistive demo, not a production security system. Object detections can be incorrect. A human must review results. The application does not perform face recognition or identity tracking.
 
-## Problem Statement
+## Features currently implemented in this repository
 
-Manually reviewing long video recordings can be time-consuming. This project explores a workflow that processes video frames, identifies selected objects or events, and presents concise information for human review.
+- Upload recorded videos in MP4, AVI, MOV, MKV, MPEG, or MPG formats.
+- Detect common classes with the lightweight YOLOv8 nano model: person, bicycle, car, motorcycle, bus, and truck.
+- Configure the confidence threshold and object classes.
+- Sample frames to limit processing time.
+- Display annotated frame previews with bounding boxes, class labels, and confidence scores.
+- Generate timestamped detection-event records.
+- Optional central rectangular review zone and event flagging.
+- Dashboard summary with detection count, unique classes, sampled frames, and processing time.
+- Bar-chart summaries and a filterable event table.
+- Export detection events to CSV.
+- Handle invalid/unreadable video input with an error message.
 
-## Goals
-
-- Build a clear video-processing pipeline using Python and OpenCV.
-- Explore object detection on recorded video and, where practical, a live camera stream.
-- Convert detections into reviewable events with timestamps.
-- Present useful summaries in a simple monitoring interface.
-- Evaluate reliability, speed, and limitations rather than relying only on visual examples.
-
-## Planned Features
-
-### Core computer-vision features
-
-- **Video input:** Load permitted sample videos; consider webcam/live-stream input after the recorded-video workflow is stable.
-- **Object detection:** Detect selected classes such as people or vehicles using a documented, suitable model.
-- **Frame processing:** Resize and process frames, with configurable frame sampling to balance speed and accuracy.
-- **Detection display:** Show bounding boxes, class labels, confidence scores, and timestamps.
-- **Event history:** Record detections with video name, timestamp, object class, and confidence.
-
-### Useful portfolio extensions
-
-- **Restricted-zone monitoring:** Define a region of interest and flag when a detected object enters it.
-- **People/vehicle counting:** Summarise counts by video or time interval, where the selected model supports the task.
-- **Configurable event rules:** Let the operator choose which classes or zones should generate review events.
-- **Monitoring dashboard:** Show total events, detections by class, and event trends using simple charts and filters.
-- **Exportable report:** Export event logs to CSV for further analysis.
-- **Error handling:** Handle missing videos, unsupported formats, empty frames, and unavailable camera sources gracefully.
-
-These extensions should be added incrementally and marked as implemented only after they have working code and tests.
-
-## Proposed Technology Stack
+## Technology Stack
 
 | Area | Technology |
 |---|---|
-| Programming | Python |
+| Language | Python |
 | Video processing | OpenCV |
+| Object detection | Ultralytics YOLOv8n |
 | Data handling | Pandas |
-| Object detection | A documented pre-trained computer-vision model (to be selected and evaluated) |
-| Interface | Streamlit (proposed; confirm during implementation) |
-| Visualisation | Plotly or Matplotlib |
+| Dashboard | Streamlit |
+| Charts | Streamlit charts |
 | Version control | Git and GitHub |
-| Testing | Pytest (planned) |
 
-Only list a tool as part of the implemented stack after it is actually used in the repository.
+## Run Locally
 
-## High-Level Workflow
+1. Install Python 3.10 or 3.11.
+2. Clone this repository:
+   `git clone https://github.com/manasa1134/Intelligent-Video-Surveillance-System.git`
+3. Open the project folder:
+   `cd Intelligent-Video-Surveillance-System`
+4. Create and activate a virtual environment (recommended).
+5. Install dependencies:
+   `pip install -r requirements.txt`
+6. Start the application:
+   `streamlit run app.py`
+7. Upload a permitted video and click **Analyse video**.
 
-1. Load a permitted video file or supported camera source.
-2. Read frames and apply preprocessing.
-3. Run the selected detection model on sampled frames.
-4. Apply optional zone or event rules to the detections.
-5. Store event metadata such as timestamp, class, and confidence.
-6. Display annotated frames and event summaries for human review.
-7. Export the event log when that feature is implemented.
+The first run downloads the YOLOv8n model weights automatically. An internet connection is needed for that initial download. The model weights are not committed to this repository.
 
-## Evaluation Plan
+## Deploy on Streamlit Community Cloud
 
-A credible computer-vision project should report measured results on a documented test set. Planned evaluation includes:
+1. Open Streamlit Community Cloud and sign in with GitHub.
+2. Select **Create app** and choose this repository.
+3. Set branch to `main` and main file path to `app.py`.
+4. Deploy. The platform installs packages from `requirements.txt`.
+5. Allow the first startup to download the model weights.
 
-- **Precision and recall:** Understand false alarms and missed detections.
-- **F1-score / mAP:** Use suitable metrics for the selected detection task and model.
-- **Processing speed:** Record frames per second (FPS) and/or average processing time.
-- **Test coverage:** Check normal videos, empty or corrupted inputs, unsupported formats, and camera failures.
-- **Failure analysis:** Document difficult lighting, occlusion, crowded scenes, and other cases where detections may be unreliable.
+Deployment availability and resource limits depend on the hosting platform. Video processing may be slow for large or high-resolution files; use shorter sample videos for a demo.
 
-No accuracy, FPS, or performance figures are claimed until tests have actually been run. Record the dataset source, test conditions, hardware, and model version alongside any future results.
+## How It Works
 
-## Architecture (Proposed)
+1. The user uploads a video.
+2. OpenCV reads frames and samples them according to the configured processing limit.
+3. YOLOv8n predicts object classes and bounding boxes.
+4. Optional review-zone logic flags detections whose bounding boxes overlap the central region.
+5. Pandas stores event details including timestamp, frame number, class, confidence, and zone flag.
+6. Streamlit displays annotated samples, summary charts, event records, and a CSV download.
 
-```text
-Video File / Camera
-        |
-        v
-Frame Reader (OpenCV)
-        |
-        v
-Preprocessing / Frame Sampling
-        |
-        v
-Object Detection Model
-        |
-        v
-Event Rules (optional zones / counts)
-        |
-        +------> Event Log / CSV
-        |
-        v
-Monitoring Dashboard
-        |
-        v
-Human Review
-```
+## Evaluation and Limitations
 
-## Repository Structure (Target)
+This repository does not claim a measured accuracy score, precision, recall, mAP, or FPS benchmark. Those values require a labelled test dataset and repeatable evaluation. Model confidence is not the same as detection accuracy.
+
+Known limitations:
+- The current implementation processes uploaded recorded videos; live camera streaming is not implemented.
+- The review zone is a fixed central rectangle, not a configurable polygon or real-world restricted boundary.
+- Counts represent detections across sampled frames, not unique people or vehicles.
+- Detection quality depends on lighting, camera angle, occlusion, resolution, and model limitations.
+- Processing time depends on video length, frame sampling, hardware, and hosting resources.
+
+## Responsible Use and Privacy
+
+- Process only videos you own or have permission to analyse.
+- Do not upload private or identifiable footage to a public repository or public demo.
+- Do not use automated detections as the sole basis for accusations or consequential decisions.
+- Keep a human reviewer in the loop and follow applicable laws, consent requirements, and model licences.
+
+## Repository Structure
 
 ```text
 Intelligent-Video-Surveillance-System/
-├── README.md
-├── app.py                 # Planned user interface
-├── requirements.txt       # Planned dependencies
-├── src/                   # Video processing and detection modules
-├── models/                # Model configuration/weights if permitted
-├── data/                  # Instructions or small permitted sample data
-├── tests/                 # Planned unit and integration tests
-├── outputs/               # Generated results; keep large files out of Git
-└── docs/                  # Architecture, evaluation, and design notes
+├── app.py
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-## Skills This Project Can Demonstrate
+## Future Improvements
 
-Once the corresponding work is implemented and documented, this project can provide evidence of:
+- Add automated tests for video input, event generation, and edge cases.
+- Add configurable polygon zones and time-based event summaries.
+- Improve performance with configurable resizing and batch inference.
+- Add a labelled evaluation dataset and publish reproducible metrics.
+- Add downloadable annotated video output.
+- Add screenshots and a short demonstration video after testing.
 
-- Python programming and modular code organisation
-- Video processing with OpenCV
-- Computer vision and object-detection concepts
-- Data handling and event-log analysis with Pandas
-- Dashboard development and data visualisation
-- Testing, debugging, and error handling
-- Git/GitHub version control and technical documentation
-- Responsible handling of video data and model limitations
+## Resume Description
 
-## Responsible Use, Privacy, and Limitations
+**Intelligent Video Surveillance System | Python, OpenCV, YOLOv8, Streamlit, Pandas**
 
-- Use only video that you own or have permission to process.
-- Do not upload private or identifiable footage to a public repository.
-- Avoid face recognition or identity tracking; this project focuses on object/event review.
-- Do not use automated detections as the sole basis for accusations, employment decisions, or other consequential actions.
-- Detection errors can occur due to lighting, camera angle, occlusion, crowding, and model bias. Keep a human reviewer in the loop.
-- Follow applicable laws, consent requirements, and dataset/model licences.
-
-## Current Status
-
-**Stage:** Project overview and repository setup.
-
-The implementation, model selection, dataset, tests, screenshots, and measured evaluation results are not yet documented in this repository. Update this section as each component is completed. Do not describe planned capabilities as completed work on a resume or in an interview.
-
-## Development Roadmap
-
-- [ ] Select a suitable model and permitted test videos.
-- [ ] Implement recorded-video loading and frame processing.
-- [ ] Add object detection and annotated-frame output.
-- [ ] Save timestamped detection events.
-- [ ] Build a basic dashboard with event summaries and filters.
-- [ ] Add one focused extension, such as restricted-zone alerts or object counting.
-- [ ] Add tests, setup instructions, screenshots, and a short demo.
-- [ ] Measure performance and document failure cases.
-
-## Resume Description (Use After Implementation)
-
-**Intelligent Video Surveillance System | Python, OpenCV, Computer Vision**
-
-Developed a video-analytics application to process video frames, detect selected objects, and present timestamped events for human review. Implemented features, tools, and evaluation metrics should be added to this description only after they are completed and verified.
+Built a video-analysis dashboard that applies YOLOv8 object detection to uploaded videos, displays annotated frame samples, records timestamped detection events, flags detections overlapping a review zone, and exports event logs to CSV.
 
 ## Author
 

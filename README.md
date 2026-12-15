@@ -1,10 +1,16 @@
 # Intelligent Video Surveillance System
 
-A Streamlit-based computer-vision demo for analysing uploaded videos, detecting common objects, reviewing timestamped events, and exporting detection logs. Built as a portfolio project using Python, OpenCV, YOLOv8, and Pandas.
+A Streamlit-based computer-vision demo for analysing uploaded videos, detecting common objects, reviewing timestamped events, and exporting detection logs. Built using Python, OpenCV, YOLOv8, and Pandas.
+
+## Live Demo
+
+[Open the Intelligent Video Surveillance Streamlit App](https://intelligent-video-surveillance-system-aelgpbvskyd8yjypkes27q.streamlit.app/)
+
+Upload a short MP4/AVI/MOV sample video, choose object classes, and click **Analyse video**.
 
 > **Important:** This is an assistive demo, not a production security system. Object detections can be incorrect. A human must review results. The application does not perform face recognition or identity tracking.
 
-## Features currently implemented in this repository
+## Features
 
 - Upload recorded videos in MP4, AVI, MOV, MKV, MPEG, or MPG formats.
 - Detect common classes with the lightweight YOLOv8 nano model: person, bicycle, car, motorcycle, bus, and truck.
@@ -14,9 +20,8 @@ A Streamlit-based computer-vision demo for analysing uploaded videos, detecting 
 - Generate timestamped detection-event records.
 - Optional central rectangular review zone and event flagging.
 - Dashboard summary with detection count, unique classes, sampled frames, and processing time.
-- Bar-chart summaries and a filterable event table.
+- Bar-chart summaries and an event table.
 - Export detection events to CSV.
-- Handle invalid/unreadable video input with an error message.
 
 ## Technology Stack
 
@@ -27,7 +32,6 @@ A Streamlit-based computer-vision demo for analysing uploaded videos, detecting 
 | Object detection | Ultralytics YOLOv8n |
 | Data handling | Pandas |
 | Dashboard | Streamlit |
-| Charts | Streamlit charts |
 | Version control | Git and GitHub |
 
 ## Run Locally
@@ -45,16 +49,6 @@ A Streamlit-based computer-vision demo for analysing uploaded videos, detecting 
 7. Upload a permitted video and click **Analyse video**.
 
 The first run downloads the YOLOv8n model weights automatically. An internet connection is needed for that initial download. The model weights are not committed to this repository.
-
-## Deploy on Streamlit Community Cloud
-
-1. Open Streamlit Community Cloud and sign in with GitHub.
-2. Select **Create app** and choose this repository.
-3. Set branch to `main` and main file path to `app.py`.
-4. Deploy. The platform installs packages from `requirements.txt`.
-5. Allow the first startup to download the model weights.
-
-Deployment availability and resource limits depend on the hosting platform. Video processing may be slow for large or high-resolution files; use shorter sample videos for a demo.
 
 ## How It Works
 

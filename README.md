@@ -8,12 +8,13 @@ A Streamlit-based computer-vision demo for analysing uploaded videos, detecting 
 
 Upload a short MP4/AVI/MOV sample video, choose object classes, and click **Analyse video**.
 
-> **Important:** This is an assistive demo, not a production security system. Object detections can be incorrect. A human must review results. The application does not perform face recognition or identity tracking.
+> **Important:** This is an assistive demo, not a production security system. Detections can be incorrect and require human review. Face detection is non-identifying: the app does not recognize who a person is, match faces to names, or track identities.
 
 ## Features
 
 - Upload recorded videos in MP4, AVI, MOV, MKV, MPEG, or MPG formats.
 - Detect common classes with the lightweight YOLOv8 nano model: person, bicycle, car, motorcycle, bus, and truck.
+- Optionally detect visible faces with OpenCV Haar cascades and draw face boxes. This detects face-like regions only; it does not identify people.
 - Configure the confidence threshold and object classes.
 - Sample frames to limit processing time.
 - Display annotated frame previews with bounding boxes, class labels, and confidence scores.
@@ -56,7 +57,8 @@ The first run downloads the YOLOv8n model weights automatically. An internet con
 2. OpenCV reads frames and samples them according to the configured processing limit.
 3. YOLOv8n predicts object classes and bounding boxes.
 4. Optional review-zone logic flags detections whose bounding boxes overlap the central region.
-5. Pandas stores event details including timestamp, frame number, class, confidence, and zone flag.
+5. When enabled, OpenCV Haar cascades detect face-like regions without identifying people. Face events have no YOLO confidence score.
+6. Pandas stores event details including timestamp, frame number, class, confidence (where available), and zone flag.
 6. Streamlit displays annotated samples, summary charts, event records, and a CSV download.
 
 ## Evaluation and Limitations
@@ -64,6 +66,7 @@ The first run downloads the YOLOv8n model weights automatically. An internet con
 This repository does not claim a measured accuracy score, precision, recall, mAP, or FPS benchmark. Those values require a labelled test dataset and repeatable evaluation. Model confidence is not the same as detection accuracy.
 
 Known limitations:
+- Face detection can produce false positives or miss faces, especially with side profiles, poor lighting, occlusion, or small faces. It does not perform facial recognition or identity tracking.
 - The current implementation processes uploaded recorded videos; live camera streaming is not implemented.
 - The review zone is a fixed central rectangle, not a configurable polygon or real-world restricted boundary.
 - Counts represent detections across sampled frames, not unique people or vehicles.

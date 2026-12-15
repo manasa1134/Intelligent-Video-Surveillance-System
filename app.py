@@ -87,7 +87,6 @@ def process_video(video_bytes, confidence, selected_classes, max_frames, zone_en
 
 st.title("🎥 Intelligent Video Surveillance System")
 st.caption("Computer-vision video analysis with event logs and human review.")
-st.info("This is an assistive analytics demo. Detections can be wrong; always review the video. No face recognition or identity tracking is performed.")
 
 with st.sidebar:
     st.header("Analysis Settings")
